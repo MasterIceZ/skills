@@ -10,14 +10,14 @@ The `discord@claude-plugins-official` plugin is intentionally disabled: its MCP 
 
 ## Channel is required
 
-If the request does not name a channel, stop and ask which one. Do not run any `discordctl.sh` command before the answer — not even a read.
+If the request does not name a channel and the user's CLAUDE.md names no default Discord channel, stop and ask which one. Do not run any `discordctl.sh` command before the answer — not even a read. A default channel set in CLAUDE.md counts as naming the channel; use it.
 
 This holds even when the request looks like it locates itself:
 
 - **a message ID** — `read` takes a channel ID, and there is no way to resolve a channel from a message ID, so a message ID alone is not a channel
 - a username, a topic, "that channel", "the usual one"
 
-Never infer the channel from past transcripts, shell history, or an ID used earlier. A wrong guess reads a channel the user never pointed at, and its contents are then in context for the rest of the session.
+Apart from that CLAUDE.md default, never infer the channel from past transcripts, shell history, or an ID used earlier. A wrong guess reads a channel the user never pointed at, and its contents are then in context for the rest of the session.
 
 ## Stay inside the channel you were given
 
