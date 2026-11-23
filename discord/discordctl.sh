@@ -5,6 +5,7 @@
 # Usage:
 #   discordctl.sh send <channel-or-user-id> <message...>
 #   discordctl.sh embed <channel-or-user-id> <title> <description...>
+#   discordctl.sh upload <channel-or-user-id> <file> [message...]
 #   discordctl.sh read <channel-or-user-id> [limit]
 #
 # Embed footer shows "Sent by <provider> · <model>". The provider is detected from the agent
@@ -95,13 +96,23 @@ case "$cmd" in
       "$(jq -cn --arg t "$title" --arg d "$*" --arg f "$footer" '{embeds:[{title:$t, description:$d, color:5793266, footer:{text:$f}}]}')" \
       | jq -r 'if .id then "sent embed [\(.id)] to channel \(.channel_id)" else "error: \(.message // .)" end'
     ;;
+  upload)
+    id=$1; file=$2; shift 2
+    [ -f "$file" ] || { echo "error: no such file: $file" >&2; exit 1; }
+    ch=$(resolve_channel "$id")
+    curl -s -X POST "$API/channels/$ch/messages" \
+      -H "Authorization: Bot $DISCORD_BOT_TOKEN" \
+      --form-string "payload_json=$(jq -cn --arg c "$*" '{content:$c}')" \
+      -F "files[0]=@$file" \
+      | jq -r 'if .id then "sent file [\(.id)] to channel \(.channel_id): \(.attachments[0].filename) (\(.attachments[0].size) bytes)" else "error: \(.message // .)" end'
+    ;;
   read)
     id=$1; limit=${2:-10}
     ch=$(resolve_channel "$id")
     api GET "/channels/$ch/messages?limit=$limit" | jq -r "$READ_JQ"
     ;;
   *)
-    echo "usage: $(basename "$0") send <id> <message...> | embed <id> <title> <description...> | read <id> [limit]" >&2
+    echo "usage: $(basename "$0") send <id> <message...> | embed <id> <title> <description...> | upload <id> <file> [message...] | read <id> [limit]" >&2
     exit 1
     ;;
 esac

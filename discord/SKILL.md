@@ -1,6 +1,6 @@
 ---
 name: discord
-description: Send or read Discord messages on demand through one-shot bot REST calls, with no persistent gateway process. Use when the user asks to send a Discord message or embed, or to read or check recent messages in a Discord channel or DM.
+description: Send or read Discord messages, or upload files, on demand through one-shot bot REST calls, with no persistent gateway process. Use when the user asks to send a Discord message, embed or file, or to read or check recent messages in a Discord channel or DM.
 when_to_use: Trigger phrases include "send a Discord message", "post this to Discord", "DM them on Discord", "check Discord", "read the last messages in that channel".
 ---
 
@@ -43,6 +43,12 @@ The footer renders as `Sent by <provider> · <model>`, for example `Sent by Open
 - **Provider**: the script detects it from the agent process that launched it (OpenCode, Claude Code). Do not set it yourself. This skill's path under `~/.claude` says nothing about which harness you are running in.
 - **Model**: set `DISCORD_MODEL` to the model you actually are, taken from your own system prompt or model ID. Do not copy a name from these examples. If you don't know it, leave `DISCORD_MODEL` unset and the footer shows the provider alone.
 - `DISCORD_PROVIDER` is only a fallback for harnesses the script can't detect.
+
+Upload a file (PDF, image, archive; up to the server's attachment limit, 10 MB by default) with an optional message:
+
+```bash
+~/.claude/channels/discord/discordctl.sh upload <channel-or-user-id> <file> [message text]
+```
 
 Read the last N messages (default 10, oldest first):
 
