@@ -1,6 +1,6 @@
 ---
 name: step-contract
-description: Use when about to start a multi-step task, an experiment, a batch of cluster/compute jobs, a paper edit, or any work whose "done" is fuzzy — especially when tempted to kick off a run before defining success, or to ask "is it good enough?", "are we done?", "is it strong enough?", or "what's next?" instead of checking against fixed criteria.
+description: Use when about to start an experiment, a batch of cluster/compute jobs, a paper edit, or other work whose "done" is fuzzy, or when judging whether such work is finished or good enough.
 ---
 
 # Step Contract
@@ -25,15 +25,16 @@ DONE WHEN:
   - <observable criterion 1>
   - <observable criterion 2>
   - <...>
+WIN IF: <experiments only: baseline, metric, margin, guardrail>
 ```
 
-**Rules for the three fields:**
+**Rules for the fields:**
 
 1. **WHAT and WHY are each one line.** If you can't state WHY in one line, you don't understand the step yet — stop and figure that out before running anything.
 2. **Every DONE WHEN criterion is observable and binary.** Someone else (or you tomorrow) must be able to mark it true/false from evidence alone, without asking you.
    - ✅ `error decay slope < −0.5 on log-log`, `all 127 array jobs exit 0`, `make builds with 0 errors`, `PSNR on movers ≥ static − 1 dB`, `file results/tableau.csv exists with 6 rows`
    - ❌ `looks good`, `results are strong`, `renders are sharp enough`, `paper reads well`
-3. **Where there's a "good enough" judgment, name the baseline, the metric, and the win condition.** "Strong enough for IEEE", "good enough to ship", "is it good enough?" are not criteria — they hide an absolute bar that doesn't exist. Replace with `beats <baseline/comparison row> on <metric>, no regression on <guardrail metric>; within-noise ties count as not cleared`. If a criterion needs a number you don't have yet (a runtime, a baseline score), make checking it an **action** (pull it from the source table / the queue / the logs) — never satisfy a criterion by asserting a figure from memory.
+3. **Where there's a "good enough" judgment, name the baseline, the metric, and the win condition.** "Strong enough for IEEE", "good enough to ship", "is it good enough?" are not criteria — they hide an absolute bar that doesn't exist. Replace with `beats <baseline/comparison row> on <metric>, no regression on <guardrail metric>; within-noise ties count as not cleared`. If a criterion needs a number you don't have yet (a runtime, a baseline score), make checking it an **action** (pull it from the source table / the queue / the logs) — never satisfy a criterion by asserting a figure from memory. For an experiment, put this in WIN IF, not DONE WHEN.
 4. **Freeze criteria before you read the result — not necessarily before you act.** For a long or async step (a cluster batch, an overnight run), lock the criteria and kick the work off in the *same* move; do **not** block the run waiting for sign-off. State them as a **vetoable default** — "win = beats the baseline row on mean PSNR, no SSIM/LPIPS regression; say otherwise in the next few minutes or I run with this" — so work never stalls on silence. The thing you must never do is read the numbers first and *then* decide what counts as success. Changing a criterion after the fact is allowed only as an explicit, logged decision ("criterion 2 was wrong because X; new is Y") — never a silent slide.
 
 ## On completion — check, don't ask
@@ -47,7 +48,8 @@ DONE WHEN:
 ```
 
 - All PASS → the step is done. Say so plainly. Do not ask "is it good enough?" — the criteria already answered that.
-- Any FAIL → the step is not done. The next action is dictated by the failing criterion, not by a fresh "what's next?".
+- Any DONE WHEN FAIL → the step is not done. The failing criterion dictates the next action.
+- WIN IF not met → the step is done and the answer is no. Report the negative result; another attempt is a new step with its own contract.
 
 If you're reaching for "are we done?", "is it strong enough?", or "what next?", you are missing a contract. Write one for the current step retroactively, then answer it yourself.
 
@@ -58,17 +60,17 @@ Bad: submit the grid, wait, then ask "is now it strong enough for IEEE?"
 With a contract, before submitting:
 
 ```
-WHAT:  128-fit grid of the frozen-feature readout on the 6 Neu3D scenes, 2 seeds.
+WHAT:  12-fit grid of the frozen-feature readout on the 6 Neu3D scenes, 2 seeds.
 WHY:   decide if movers get sharper from feature-driven scale/opacity, or if the
        shared scaffold is the ceiling (open question from the 30 Nov readout).
 DONE WHEN:
-  - all 128 jobs exit 0 and write metrics.json
+  - all 12 jobs exit 0 and write metrics.json
   - mover-PSNR reported per scene with mean ± std over 2 seeds
-  - we can state in one sentence whether movers improved vs the 30 Nov baseline,
-    with the number that settles it
+WIN IF: mean mover-PSNR beats the 30 Nov baseline by more than the seed std,
+        with no SSIM/LPIPS regression; ties count as not cleared
 ```
 
-Now "are we done?" is unaskable: either the three lines are PASS (done, with a verdict) or one is FAIL (do that, specifically).
+Now "are we done?" is unaskable: either every DONE WHEN line is PASS (done, and WIN IF gives the verdict) or one is FAIL (do that, specifically).
 
 ## Rationalization table
 
@@ -96,5 +98,5 @@ Now "are we done?" is unaskable: either the three lines are PASS (done, with a v
 2. Can't write WHY in one line → don't start.
 3. "Good enough" criteria name a **baseline + metric + win condition**; unknown numbers become actions, not guesses.
 4. Long/async work: lock criteria as a **vetoable default** and start — don't block on sign-off. Freeze = before judging, not before acting.
-5. After the step: mark each criterion **PASS/FAIL** from evidence. All PASS → done, state the verdict. Any FAIL → do that, specifically.
+5. After the step: mark each criterion **PASS/FAIL** from evidence. All PASS → done, state the verdict. Any DONE WHEN FAIL → do that, specifically. WIN IF not met → done, with a negative result.
 6. Never outsource "is it done?" to a human or AI when a contract exists.
